@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shubham Resume</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1b1640;--muted:#6a6789;--line:#e4e2f3;--violet:#5436e0;--mint:#12a87a;--coral:#e8604c}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f4f3fc;color:var(--ink);font:16px/1.6 Figtree,system-ui,sans-serif}
+  main{max-width:1100px;margin:auto;padding:0 20px 40px;display:grid;gap:24px;grid-template-columns:330px 1fr;align-items:start}
+  header{grid-column:1/-1;margin-top:20px;padding:36px 36px 40px;border-radius:24px;color:#fff;background:radial-gradient(circle at 88% 20%,#ff9f7a 0,transparent 32%),radial-gradient(circle at 65% 120%,#2fd3a6 0,transparent 40%),#3b23b8}
+  h1,h2,.score{font-family:"Bricolage Grotesque",system-ui,sans-serif}
+  h1{font-size:clamp(32px,6vw,52px);line-height:1.1;margin:0 0 8px}
+  h2{margin:0 0 12px;font-size:22px}
+  section,aside{background:#fff;border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 12px 32px -24px #3b23b8}
+  aside{position:sticky;top:20px}
+  .right{display:grid;gap:24px;min-width:0}
+  label{display:block;font-weight:600;margin:14px 0 6px}
+  input{width:100%;min-width:0;padding:12px 14px;border:2px solid var(--line);border-radius:12px;font:inherit;background:#fafaff;transition:border-color .2s}
+  input:focus{border-color:var(--violet);background:#fff}
+  button{background:var(--violet);color:#fff;border:0;border-radius:12px;padding:12px 20px;font:600 16px Figtree,system-ui,sans-serif;cursor:pointer;margin-top:18px;transition:transform .15s,background .15s}
+  button:hover:not(:disabled){background:#4125c4;transform:translateY(-2px)}
+  button:disabled{opacity:.6;cursor:wait}
+  aside button{width:100%}
+  :focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+  .ring{--p:0;width:170px;aspect-ratio:1;margin:8px auto 20px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(#fff 62%,transparent 63%),conic-gradient(var(--mint) calc(var(--p)*1%),#ffe0da 0)}
+  .score{font-size:36px;font-weight:800}
+  .chip{display:inline-block;padding:4px 14px;margin:4px 6px 4px 0;border-radius:99px;font-weight:600;background:#dcf6ec;color:#08664a}
+  .chip.miss{background:#ffe7e2;color:#a8321f}
+  #name{margin:24px 0 0;padding-top:20px;border-top:1px solid var(--line)}
+  .muted{color:var(--muted)}
+  .error{background:#ffe7e2;color:#a8321f;padding:12px;border-radius:12px;margin-top:14px}
+  #summary{white-space:pre-wrap;overflow-wrap:anywhere}
+  #log{max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+  .msg{padding:10px 16px;border-radius:18px 18px 18px 4px;background:#f0eefc;align-self:flex-start;max-width:85%;white-space:pre-wrap;overflow-wrap:anywhere}
+  .msg.me{background:var(--violet);color:#fff;align-self:flex-end;border-radius:18px 18px 4px 18px}
+  .row{display:flex;gap:10px;margin-top:14px}.row button{margin:0}
+  [hidden]{display:none!important}
+  @media(max-width:760px){main{grid-template-columns:1fr}aside{position:static}header{padding:26px 22px}}
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Shubham Resume</h1>
+    <span>Check the candidate against your requirements, then ask them questions.</span>
+  </header>
+
+  <aside>
+    <h2>Requirements</h2>
+    <form id="analyseForm">
+      <label for="skills">Skills</label>
+      <input id="skills" placeholder="Java, Python, Cloud" required>
+      <label for="stack">Tech stack</label>
+      <input id="stack" placeholder="Flask, AWS" required>
+      <button id="analyseBtn">Analyse resume</button>
+    </form>
+    <div id="error" class="error" role="alert" hidden></div>
+  </aside>
+
+  <div class="right">
+    <section aria-live="polite">
+      <h2>Skill match</h2>
+      <p id="empty" class="muted">Enter your requirements and select Analyse resume.</p>
+      <div id="result" hidden>
+        <div class="ring" id="ring"><div class="score" id="score"></div></div>
+        <b>Found</b><div id="matched"></div>
+        <b>Missing</b><div id="missing"></div>
+        <h2 id="name"></h2>
+        <p id="contact" class="muted"></p>
+        <p id="summary"></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Ask the candidate</h2>
+      <div id="log" aria-live="polite"></div>
+      <form id="chatForm" class="row">
+        <input id="question" placeholder="Tell me about your projects" aria-label="Your question" required>
+        <button id="chatBtn">Ask</button>
+      </form>
+    </section>
+  </div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+
+async function post(path, body) {
+  const res = await fetch(path, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) throw new Error("The server returned error " + res.status + ". Check the terminal for details.");
+  return res.json();
+}
+
+function chips(id, items, cls) {
+  const box = $(id);
+  box.replaceChildren();
+  for (const item of items.length ? items : ["None"]) {
+    const s = document.createElement("span");
+    s.className = items.length ? "chip " + cls : "muted";
+    s.textContent = item;
+    box.append(s);
+  }
+}
+
+$("analyseForm").onsubmit = async e => {
+  e.preventDefault();
+  const btn = $("analyseBtn");
+  btn.disabled = true; btn.textContent = "Analysing…";
+  $("error").hidden = true;
+  $("result").hidden = true;
+  $("empty").hidden = false;
+  try {
+    const data = await post("/analyse", {skills: $("skills").value, tech_stack: $("stack").value});
+    $("empty").hidden = true;
+    $("result").hidden = false;
+    $("score").textContent = data.match.percentage + "%";
+    $("ring").style.setProperty("--p", data.match.percentage);
+    chips("matched", data.match.matched, "");
+    chips("missing", data.match.missing, "miss");
+    $("name").textContent = data.resume.name || "Candidate";
+    $("contact").textContent = [data.resume.email, data.resume.phone, data.resume.github_id].filter(Boolean).join(", ");
+    $("summary").textContent = data.summary;
+  } catch (err) {
+    $("error").textContent = err.message;
+    $("error").hidden = false;
+  }
+  btn.disabled = false; btn.textContent = "Analyse resume";
+};
+
+function addMessage(text, mine) {
+  const m = document.createElement("div");
+  m.className = mine ? "msg me" : "msg";
+  m.textContent = text;
+  $("log").append(m);
+  $("log").scrollTop = $("log").scrollHeight;
+  return m;
+}
+
+$("chatForm").onsubmit = async e => {
+  e.preventDefault();
+  const q = $("question").value.trim();
+  if (!q) return;
+  addMessage(q, true);
+  $("question").value = "";
+  $("chatBtn").disabled = true;
+  const reply = addMessage("Thinking…");
+  try {
+    reply.textContent = (await post("/chat", {question: q})).answer;
+  } catch (err) {
+    reply.textContent = err.message;
+  }
+  $("chatBtn").disabled = false;
+  $("log").scrollTop = $("log").scrollHeight;
+};
+</script>
+</body>
+</html>
